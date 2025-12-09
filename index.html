@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#FF9EAA">
+    <meta name="description" content="帮助孕妇记录和追踪胎动的实用工具">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="胎动记录助手">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="https://p3-doubao-search-sign.byteimg.com/tos-cn-i-be4g95zd3a/1068541658154270760~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1780845691&x-signature=tte1r09B1Og%2BeFCGe82IPYOHsR0%3D" type="image/jpeg">
+    <link rel="apple-touch-icon" href="https://p3-doubao-search-sign.byteimg.com/tos-cn-i-be4g95zd3a/1068541658154270760~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1780845691&x-signature=tte1r09B1Og%2BeFCGe82IPYOHsR0%3D">
+    <title>胎动记录助手</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- 自定义 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FF9EAA',
+                        secondary: '#91C5FF',
+                        light: '#FFF5F7',
+                        dark: '#5A5A7A',
+                        accent: '#FFD1DC'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'bounce-gentle': 'bounce-gentle 2s infinite',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        'bounce-gentle': {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-5px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            }
+            .btn-press {
+                transform: scale(0.95);
+                transition: transform 0.1s;
+            }
+            .card-shadow {
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+            }
+            .gradient-bg {
+                background: linear-gradient(135deg, #FFD1DC 0%, #91C5FF 100%);
+            }
+        }
+    </style>
+</head>
+<body class="bg-light min-h-screen font-sans text-dark">
+    <!-- 背景图 -->
+    <div class="fixed inset-0 z-0 opacity-10 pointer-events-none">
+        <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/25e16076541f48098ae97c65e2b76d5c~tplv-a9rns2rl98-image.image?rcl=20251209232120CBD9B6725F5140DCC688&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1767885705&x-signature=MnS%2BOpy2NzS4TWLNaGLXklMfGHk%3D" 
+             alt="背景" class="w-full h-full object-cover">
+    </div>
+
+    <!-- 主容器 -->
+    <div class="relative z-10 container mx-auto px-4 py-6 max-w-md">
+        <!-- 顶部标题 -->
+        <header class="text-center mb-6">
+            <div class="flex justify-center items-center mb-2">
+                <img src="https://p3-doubao-search-sign.byteimg.com/tos-cn-i-be4g95zd3a/1068541658154270760~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1780845691&x-signature=tte1r09B1Og%2BeFCGe82IPYOHsR0%3D" 
+                     alt="胎儿图标" class="w-16 h-16">
+            </div>
+            <h1 class="text-3xl font-bold text-primary text-shadow">胎动记录助手</h1>
+            <p class="text-gray-600 mt-1">记录每一次珍贵的胎动时刻</p>
+        </header>
+
+        <!-- 主内容区 -->
+        <main>
+            <!-- 今日统计卡片 -->
+            <section class="bg-white rounded-2xl p-6 mb-6 card-shadow">
+                <h2 class="text-xl font-semibold mb-4 flex items-center">
+                    <i class="fa fa-calendar-check-o text-primary mr-2"></i>
+                    今日胎动统计
+                </h2>
+                <div class="flex justify-between items-center mb-4">
+                    <div class="text-center">
+                        <p class="text-gray-500 text-sm">总次数</p>
+                        <p id="today-count" class="text-3xl font-bold text-primary">0</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-gray-500 text-sm">轻微</p>
+                        <p id="today-light" class="text-xl font-semibold text-gray-600">0</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-gray-500 text-sm">中等</p>
+                        <p id="today-medium" class="text-xl font-semibold text-gray-600">0</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-gray-500 text-sm">强烈</p>
+                        <p id="today-strong" class="text-xl font-semibold text-gray-600">0</p>
+                    </div>
+                </div>
+                <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+                    <div id="today-progress" class="h-full bg-gradient-to-r from-primary to-secondary" style="width: 0%"></div>
+                </div>
+                <p class="text-xs text-gray-400 mt-2 text-center">建议每日胎动次数：10-30次</p>
+            </section>
+
+            <!-- 记录按钮 -->
+            <section class="mb-6">
+                <h2 class="text-xl font-semibold mb-4 flex items-center">
+                    <i class="fa fa-plus-circle text-primary mr-2"></i>
+                    记录胎动
+                </h2>
+                <div class="grid grid-cols-3 gap-4">
+                    <button id="record-light" class="record-intensity-btn py-4 bg-light rounded-xl border-2 border-primary text-primary font-bold hover:bg-primary hover:text-white transition-all active:btn-press flex flex-col items-center justify-center">
+                        <i class="fa fa-feather text-2xl mb-2"></i>
+                        轻微
+                    </button>
+                    <button id="record-medium" class="record-intensity-btn py-4 bg-light rounded-xl border-2 border-primary text-primary font-bold hover:bg-primary hover:text-white transition-all active:btn-press flex flex-col items-center justify-center">
+                        <i class="fa fa-hand-paper-o text-2xl mb-2"></i>
+                        中等
+                    </button>
+                    <button id="record-strong" class="record-intensity-btn py-4 bg-light rounded-xl border-2 border-primary text-primary font-bold hover:bg-primary hover:text-white transition-all active:btn-press flex flex-col items-center justify-center">
+                        <i class="fa fa-bolt text-2xl mb-2"></i>
+                        强烈
+                    </button>
+                </div>
+            </section>
+
+
+
+            <!-- 记录成功提示 -->
+            <div id="success-toast" class="fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-green-500 text-white px-6 py-3 rounded-full shadow-lg z-50 hidden">
+                <div class="flex items-center">
+                    <i class="fa fa-check-circle mr-2"></i>
+                    <span>记录成功！</span>
+                </div>
+            </div>
+
+            <!-- 数据可视化 -->
+            <section class="bg-white rounded-2xl p-6 mb-6 card-shadow">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold flex items-center">
+                        <i class="fa fa-line-chart text-primary mr-2"></i>
+                        胎动趋势
+                    </h2>
+                    <select id="chart-range" class="text-sm border border-gray-200 rounded-lg px-3 py-1">
+                        <option value="day">今日</option>
+                        <option value="week">本周</option>
+                        <option value="month">本月</option>
+                    </select>
+                </div>
+                <div class="h-64">
+                    <canvas id="movement-chart"></canvas>
+                </div>
+            </section>
+
+            <!-- 历史记录 -->
+            <section class="bg-white rounded-2xl p-6 mb-6 card-shadow">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold flex items-center">
+                        <i class="fa fa-history text-primary mr-2"></i>
+                        历史记录
+                    </h2>
+                    <select id="history-filter" class="text-sm border border-gray-200 rounded-lg px-3 py-1">
+                        <option value="7">最近7天</option>
+                        <option value="30">最近30天</option>
+                        <option value="60">最近2个月</option>
+                    </select>
+                </div>
+                <div id="history-list" class="max-h-64 overflow-y-auto">
+                    <!-- 历史记录将通过JS动态生成 -->
+                    <div class="text-center text-gray-400 py-8">
+                        <i class="fa fa-clipboard text-3xl mb-2"></i>
+                        <p>暂无历史记录</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- AI分析 -->
+            <section class="bg-white rounded-2xl p-6 mb-6 card-shadow">
+                <h2 class="text-xl font-semibold mb-4 flex items-center">
+                    <i class="fa fa-lightbulb-o text-primary mr-2"></i>
+                    AI智能分析
+                </h2>
+                <div id="ai-analysis" class="bg-light p-4 rounded-xl">
+                    <div class="flex items-start">
+                        <div class="bg-primary rounded-full p-2 mr-3">
+                            <i class="fa fa-robot text-white"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600 mb-2">基于您的胎动数据，AI助手为您分析：</p>
+                            <p id="ai-insight" class="text-gray-700">
+                                开始记录胎动后，AI将为您提供个性化的分析和建议。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 底部导航 -->
+        <footer class="fixed bottom-0 left-0 right-0 bg-white bg-opacity-95 border-t border-gray-100 py-3 px-4 z-20">
+            <div class="container mx-auto max-w-md">
+                <div class="flex justify-around">
+                    <button id="tab-record" class="flex flex-col items-center text-primary">
+                        <i class="fa fa-plus-circle text-xl"></i>
+                        <span class="text-xs mt-1">记录</span>
+                    </button>
+                    <button id="tab-stats" class="flex flex-col items-center text-gray-400">
+                        <i class="fa fa-bar-chart text-xl"></i>
+                        <span class="text-xs mt-1">统计</span>
+                    </button>
+                    <button id="tab-info" class="flex flex-col items-center text-gray-400">
+                        <i class="fa fa-info-circle text-xl"></i>
+                        <span class="text-xs mt-1">知识</span>
+                    </button>
+                </div>
+            </div>
+        </footer>
+
+        <!-- 知识页面 -->
+        <div id="info-page" class="fixed inset-0 z-40 bg-white pt-6 pb-20 px-4 overflow-y-auto hidden">
+            <div class="flex justify-between items-center mb-6">
+                <button id="close-info" class="text-gray-500">
+                    <i class="fa fa-arrow-left text-xl"></i>
+                </button>
+                <h2 class="text-xl font-bold text-primary">胎动知识</h2>
+                <div class="w-6"></div> <!-- 占位，保持标题居中 -->
+            </div>
+            
+            <div class="space-y-6">
+                <div class="bg-light p-4 rounded-xl">
+                    <h3 class="font-semibold text-lg mb-2">什么是胎动？</h3>
+                    <p class="text-gray-600 text-sm">
+                        胎动是指胎儿在子宫内的活动，如踢腿、伸手、翻身等。通常在怀孕16-25周之间，孕妇开始感觉到胎动。
+                    </p>
+                </div>
+                
+                <div class="bg-light p-4 rounded-xl">
+                    <h3 class="font-semibold text-lg mb-2">为什么要记录胎动？</h3>
+                    <p class="text-gray-600 text-sm">
+                        胎动是胎儿健康状况的重要指标。规律的胎动表明胎儿发育良好。如果胎动突然减少或消失，可能是胎儿出现问题的信号，需要及时就医。
+                    </p>
+                </div>
+                
+                <div class="bg-light p-4 rounded-xl">
+                    <h3 class="font-semibold text-lg mb-2">正常的胎动频率</h3>
+                    <p class="text-gray-600 text-sm">
+                        怀孕28周后，正常的胎动频率为每小时3-5次，或12小时内不少于10次。但每个胎儿都有自己的活动规律，重要的是了解您宝宝的正常模式。
+                    </p>
+                </div>
+                
+                <div class="bg-light p-4 rounded-xl">
+                    <h3 class="font-semibold text-lg mb-2">如何正确记录胎动？</h3>
+                    <p class="text-gray-600 text-sm">
+                        选择每天固定的时间段，如早餐后、午餐后或晚餐后，采取舒适的坐姿或侧卧姿势，专注感受胎动。每次胎动都可以使用我们的应用记录下来。
+                    </p>
+                </div>
+                
+                <div class="bg-light p-4 rounded-xl">
+                    <h3 class="font-semibold text-lg mb-2">什么时候应该担心？</h3>
+                    <p class="text-gray-600 text-sm">
+                        如果您注意到胎动明显减少（少于平时的一半），或24小时内没有感觉到胎动，应立即联系医生或前往医院就诊。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据存储
+        const STORAGE_KEY = 'fetal_movement_data';
+        
+        // 获取存储的数据
+        function getData() {
+            const data = localStorage.getItem(STORAGE_KEY);
+            return data ? JSON.parse(data) : {
+                records: [],
+                settings: {
+                    dailyGoal: 15
+                }
+            };
+        }
+        
+        // 保存数据
+        function saveData(data) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+        
+        // 记录胎动
+        function recordMovement(intensity = 'medium') {
+            const data = getData();
+            const now = new Date();
+            
+            const record = {
+                id: Date.now(),
+                timestamp: now.toISOString(),
+                date: now.toISOString().split('T')[0],
+                time: now.toTimeString().slice(0, 5),
+                intensity: intensity // light, medium, strong
+            };
+            
+            data.records.push(record);
+            saveData(data);
+            
+            // 显示成功提示
+            showSuccessToast();
+            
+            // 更新UI
+            updateTodayStats();
+            updateChart();
+            updateHistoryList();
+            updateAIAnalysis();
+            
+            // 触发震动反馈（如果设备支持）
+            if (navigator.vibrate) {
+                navigator.vibrate(100);
+            }
+        }
+        
+        // 显示成功提示
+        function showSuccessToast() {
+            const toast = document.getElementById('success-toast');
+            toast.classList.remove('hidden');
+            
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2000);
+        }
+        
+        // 更新今日统计
+        function updateTodayStats() {
+            const data = getData();
+            const today = new Date().toISOString().split('T')[0];
+            
+            const todayRecords = data.records.filter(record => record.date === today);
+            const lightCount = todayRecords.filter(record => record.intensity === 'light').length;
+            const mediumCount = todayRecords.filter(record => record.intensity === 'medium').length;
+            const strongCount = todayRecords.filter(record => record.intensity === 'strong').length;
+            const totalCount = todayRecords.length;
+            
+            document.getElementById('today-count').textContent = totalCount;
+            document.getElementById('today-light').textContent = lightCount;
+            document.getElementById('today-medium').textContent = mediumCount;
+            document.getElementById('today-strong').textContent = strongCount;
+            
+            // 更新进度条
+            const progressBar = document.getElementById('today-progress');
+            const goal = data.settings.dailyGoal;
+            const percentage = Math.min(totalCount / goal * 100, 100);
+            progressBar.style.width = `${percentage}%`;
+        }
+        
+        // 更新图表
+        function updateChart() {
+            const data = getData();
+            const ctx = document.getElementById('movement-chart').getContext('2d');
+            const range = document.getElementById('chart-range').value;
+            
+            let labels = [];
+            let lightData = [];
+            let mediumData = [];
+            let strongData = [];
+            let chartTitle = '';
+            
+            if (range === 'day') {
+                // 今日数据 - 按小时统计
+                const today = new Date().toISOString().split('T')[0];
+                const todayRecords = data.records.filter(record => record.date === today);
+                
+                // 按小时分组
+                const recordsByHour = {};
+                for (let i = 0; i < 24; i++) {
+                    recordsByHour[i] = { light: 0, medium: 0, strong: 0 };
+                }
+                
+                todayRecords.forEach(record => {
+                    const hour = new Date(record.timestamp).getHours();
+                    recordsByHour[hour][record.intensity]++;
+                });
+                
+                // 生成小时标签和数据
+                for (let i = 0; i < 24; i++) {
+                    labels.push(`${i}:00`);
+                    lightData.push(recordsByHour[i].light);
+                    mediumData.push(recordsByHour[i].medium);
+                    strongData.push(recordsByHour[i].strong);
+                }
+                
+                chartTitle = '今日胎动趋势（按小时）';
+            } else if (range === 'week') {
+                // 本周数据 - 按天统计
+                const today = new Date();
+                const dayOfWeek = today.getDay(); // 0是周日，1-6是周一到周六
+                const firstDayOfWeek = new Date(today);
+                firstDayOfWeek.setDate(today.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1)); // 设置为本周一
+                
+                // 按日期分组
+                const recordsByDate = {};
+                const dayNames = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+                
+                for (let i = 0; i < 7; i++) {
+                    const date = new Date(firstDayOfWeek);
+                    date.setDate(firstDayOfWeek.getDate() + i);
+                    const dateStr = date.toISOString().split('T')[0];
+                    recordsByDate[dateStr] = { light: 0, medium: 0, strong: 0 };
+                }
+                
+                data.records.forEach(record => {
+                    if (recordsByDate.hasOwnProperty(record.date)) {
+                        recordsByDate[record.date][record.intensity]++;
+                    }
+                });
+                
+                // 生成日期标签和数据
+                for (let i = 0; i < 7; i++) {
+                    const date = new Date(firstDayOfWeek);
+                    date.setDate(firstDayOfWeek.getDate() + i);
+                    const dateStr = date.toISOString().split('T')[0];
+                    labels.push(dayNames[i]);
+                    lightData.push(recordsByDate[dateStr].light);
+                    mediumData.push(recordsByDate[dateStr].medium);
+                    strongData.push(recordsByDate[dateStr].strong);
+                }
+                
+                chartTitle = '本周胎动趋势';
+            } else if (range === 'month') {
+                // 本月数据 - 按天统计
+                const today = new Date();
+                const year = today.getFullYear();
+                const month = today.getMonth();
+                
+                // 获取本月的天数
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                
+                // 按日期分组
+                const recordsByDate = {};
+                
+                for (let i = 1; i <= daysInMonth; i++) {
+                    const date = new Date(year, month, i);
+                    const dateStr = date.toISOString().split('T')[0];
+                    recordsByDate[dateStr] = { light: 0, medium: 0, strong: 0 };
+                }
+                
+                data.records.forEach(record => {
+                    const recordDate = new Date(record.timestamp);
+                    if (recordDate.getFullYear() === year && recordDate.getMonth() === month) {
+                        recordsByDate[record.date][record.intensity]++;
+                    }
+                });
+                
+                // 生成日期标签和数据
+                for (let i = 1; i <= daysInMonth; i++) {
+                    const date = new Date(year, month, i);
+                    const dateStr = date.toISOString().split('T')[0];
+                    labels.push(`${i}日`);
+                    lightData.push(recordsByDate[dateStr].light);
+                    mediumData.push(recordsByDate[dateStr].medium);
+                    strongData.push(recordsByDate[dateStr].strong);
+                }
+                
+                chartTitle = '本月胎动趋势';
+            }
+            
+            // 销毁旧图表（如果存在）
+            if (window.movementChart) {
+                window.movementChart.destroy();
+            }
+            
+            // 创建新图表
+            window.movementChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '强烈',
+                            data: strongData,
+                            backgroundColor: '#FF9EAA',
+                            borderWidth: 0
+                        },
+                        {
+                            label: '中等',
+                            data: mediumData,
+                            backgroundColor: '#FFC2D1',
+                            borderWidth: 0
+                        },
+                        {
+                            label: '轻微',
+                            data: lightData,
+                            backgroundColor: '#FFD8E4',
+                            borderWidth: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                usePointStyle: true
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 更新历史记录列表
+        function updateHistoryList() {
+            const data = getData();
+            const historyList = document.getElementById('history-list');
+            const filterValue = parseInt(document.getElementById('history-filter').value);
+            
+            // 获取指定天数前的日期
+            const filterDate = new Date();
+            filterDate.setDate(filterDate.getDate() - filterValue);
+            
+            // 过滤记录
+            const filteredRecords = data.records.filter(record => {
+                const recordDate = new Date(record.timestamp);
+                return recordDate >= filterDate;
+            });
+            
+            // 按日期分组并排序
+            const recordsByDate = {};
+            filteredRecords.forEach(record => {
+                if (!recordsByDate[record.date]) {
+                    recordsByDate[record.date] = [];
+                }
+                recordsByDate[record.date].push(record);
+            });
+            
+            // 生成HTML
+            let html = '';
+            
+            if (Object.keys(recordsByDate).length === 0) {
+                html = `
+                    <div class="text-center text-gray-400 py-8">
+                        <i class="fa fa-clipboard text-3xl mb-2"></i>
+                        <p>暂无历史记录</p>
+                    </div>
+                `;
+            } else {
+                // 按日期排序（最新的在前）
+                const sortedDates = Object.keys(recordsByDate).sort((a, b) => new Date(b) - new Date(a));
+                
+                sortedDates.forEach(date => {
+                    const records = recordsByDate[date];
+                    const lightCount = records.filter(r => r.intensity === 'light').length;
+                    const mediumCount = records.filter(r => r.intensity === 'medium').length;
+                    const strongCount = records.filter(r => r.intensity === 'strong').length;
+                    
+                    // 格式化日期显示
+                    const dateObj = new Date(date);
+                    const displayDate = `${dateObj.getFullYear()}年${dateObj.getMonth() + 1}月${dateObj.getDate()}日`;
+                    
+                    html += `
+                        <div class="border-b border-gray-100 pb-3 mb-3 last:border-0">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="font-medium">${displayDate}</h3>
+                                <span class="text-primary font-semibold">${records.length}次</span>
+                            </div>
+                            <div class="flex text-sm text-gray-500 mb-2">
+                                <span class="mr-4">轻微: ${lightCount}</span>
+                                <span class="mr-4">中等: ${mediumCount}</span>
+                                <span>强烈: ${strongCount}</span>
+                            </div>
+                            <div class="text-xs text-gray-400 flex flex-wrap gap-x-2 gap-y-1">
+                                ${records.map(r => `<span>${r.time}</span>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            historyList.innerHTML = html;
+        }
+        
+        // 更新AI分析
+        function updateAIAnalysis() {
+            const data = getData();
+            const analysisElement = document.getElementById('ai-insight');
+            
+            // 获取最近14天的记录
+            const twoWeeksAgo = new Date();
+            twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
+            
+            const recentRecords = data.records.filter(record => {
+                const recordDate = new Date(record.timestamp);
+                return recordDate >= twoWeeksAgo;
+            });
+            
+            // 如果记录不足，显示初始提示
+            if (recentRecords.length < 10) {
+                analysisElement.textContent = '继续记录胎动，当数据足够时，AI将为您提供更准确的分析和建议。';
+                return;
+            }
+            
+            // 按日期分组
+            const recordsByDate = {};
+            recentRecords.forEach(record => {
+                if (!recordsByDate[record.date]) {
+                    recordsByDate[record.date] = [];
+                }
+                recordsByDate[record.date].push(record);
+            });
+            
+            // 计算每日平均胎动次数
+            const dailyCounts = Object.values(recordsByDate).map(records => records.length);
+            const averageDailyCount = dailyCounts.reduce((sum, count) => sum + count, 0) / dailyCounts.length;
+            
+            // 计算胎动强度分布
+            const totalRecords = recentRecords.length;
+            const lightCount = recentRecords.filter(r => r.intensity === 'light').length;
+            const mediumCount = recentRecords.filter(r => r.intensity === 'medium').length;
+            const strongCount = recentRecords.filter(r => r.intensity === 'strong').length;
+            
+            const lightPercentage = Math.round(lightCount / totalRecords * 100);
+            const mediumPercentage = Math.round(mediumCount / totalRecords * 100);
+            const strongPercentage = Math.round(strongCount / totalRecords * 100);
+            
+            // 分析胎动规律
+            const timeDistribution = {
+                morning: 0, // 6:00-12:00
+                afternoon: 0, // 12:00-18:00
+                evening: 0 // 18:00-24:00
+            };
+            
+            recentRecords.forEach(record => {
+                const hour = new Date(record.timestamp).getHours();
+                if (hour >= 6 && hour < 12) {
+                    timeDistribution.morning++;
+                } else if (hour >= 12 && hour < 18) {
+                    timeDistribution.afternoon++;
+                } else {
+                    timeDistribution.evening++;
+                }
+            });
+            
+            // 找出最活跃的时间段
+            let mostActiveTime = 'morning';
+            if (timeDistribution.afternoon > timeDistribution.morning && timeDistribution.afternoon > timeDistribution.evening) {
+                mostActiveTime = 'afternoon';
+            } else if (timeDistribution.evening > timeDistribution.morning && timeDistribution.evening > timeDistribution.afternoon) {
+                mostActiveTime = 'evening';
+            }
+            
+            const timeLabels = {
+                morning: '上午',
+                afternoon: '下午',
+                evening: '晚上'
+            };
+            
+            // 生成分析文本
+            let analysisText = '';
+            
+            if (averageDailyCount < 10) {
+                analysisText = `您的宝宝平均每日胎动约${averageDailyCount.toFixed(1)}次，略低于推荐范围。建议增加监测频率，如发现明显减少请及时咨询医生。`;
+            } else if (averageDailyCount > 30) {
+                analysisText = `您的宝宝平均每日胎动约${averageDailyCount.toFixed(1)}次，较为活跃。胎动强度分布为：轻微${lightPercentage}%，中等${mediumPercentage}%，强烈${strongPercentage}%。`;
+            } else {
+                analysisText = `您的宝宝平均每日胎动约${averageDailyCount.toFixed(1)}次，处于正常范围。宝宝在${timeLabels[mostActiveTime]}最为活跃，这是正常的生理规律。`;
+            }
+            
+            // 添加个性化建议
+            if (strongPercentage > 50) {
+                analysisText += ' 您的宝宝胎动较为强烈，这通常表明胎儿发育良好，活力充沛。';
+            } else if (lightPercentage > 60) {
+                analysisText += ' 您记录的胎动大多较为轻微，建议在安静环境下更专注地感受胎动。';
+            }
+            
+            // 添加鼓励性话语
+            analysisText += ' 继续保持记录，这将帮助您更好地了解宝宝的活动规律。';
+            
+            analysisElement.textContent = analysisText;
+        }
+        
+        // 初始化页面
+        function initPage() {
+            // 更新今日统计
+            updateTodayStats();
+            
+            // 更新图表
+            updateChart();
+            
+            // 更新历史记录
+            updateHistoryList();
+            
+            // 更新AI分析
+            updateAIAnalysis();
+            
+            // 绑定事件
+            bindEvents();
+        }
+        
+        // 绑定事件
+        function bindEvents() {
+            // 强度按钮点击事件
+            document.getElementById('record-light').addEventListener('click', () => {
+                recordMovement('light');
+            });
+            
+            document.getElementById('record-medium').addEventListener('click', () => {
+                recordMovement('medium');
+            });
+            
+            document.getElementById('record-strong').addEventListener('click', () => {
+                recordMovement('strong');
+            });
+            
+            // 历史记录筛选事件
+            document.getElementById('history-filter').addEventListener('change', updateHistoryList);
+            
+            // 图表范围选择事件
+            document.getElementById('chart-range').addEventListener('change', updateChart);
+            
+            // 底部导航事件
+            document.getElementById('tab-record').addEventListener('click', () => {
+                // 滚动到记录按钮位置
+                document.querySelector('section:nth-child(2)').scrollIntoView({ behavior: 'smooth' });
+            });
+            
+            document.getElementById('tab-stats').addEventListener('click', () => {
+                // 滚动到图表位置
+                document.querySelector('.bg-white:nth-child(3)').scrollIntoView({ behavior: 'smooth' });
+            });
+            
+            document.getElementById('tab-info').addEventListener('click', () => {
+                document.getElementById('info-page').classList.remove('hidden');
+            });
+            
+            document.getElementById('close-info').addEventListener('click', () => {
+                document.getElementById('info-page').classList.add('hidden');
+            });
+            
+
+        }
+        
+        // 添加示例数据以便测试
+        function addSampleData() {
+            const data = getData();
+            
+            // 如果已有数据，不添加示例数据
+            if (data.records.length > 0) {
+                return;
+            }
+            
+            // 添加今天的示例数据（过去12小时）
+            const now = new Date();
+            for (let i = 0; i < 12; i++) {
+                const recordTime = new Date(now);
+                recordTime.setHours(now.getHours() - i);
+                recordTime.setMinutes(Math.floor(Math.random() * 60));
+                recordTime.setSeconds(Math.floor(Math.random() * 60));
+                
+                const intensities = ['light', 'medium', 'strong'];
+                const intensity = intensities[Math.floor(Math.random() * intensities.length)];
+                
+                const record = {
+                    id: Date.now() + i,
+                    timestamp: recordTime.toISOString(),
+                    date: recordTime.toISOString().split('T')[0],
+                    time: recordTime.toTimeString().slice(0, 8),
+                    intensity: intensity
+                };
+                
+                data.records.push(record);
+            }
+            
+            // 添加过去6天的示例数据
+            for (let day = 1; day <= 6; day++) {
+                const date = new Date();
+                date.setDate(date.getDate() - day);
+                
+                // 每天添加3-8条记录
+                const count = Math.floor(Math.random() * 6) + 3;
+                
+                for (let i = 0; i < count; i++) {
+                    const recordTime = new Date(date);
+                    recordTime.setHours(Math.floor(Math.random() * 24));
+                    recordTime.setMinutes(Math.floor(Math.random() * 60));
+                    recordTime.setSeconds(Math.floor(Math.random() * 60));
+                    
+                    const intensities = ['light', 'medium', 'strong'];
+                    const intensity = intensities[Math.floor(Math.random() * intensities.length)];
+                    
+                    const record = {
+                        id: Date.now() + day * 100 + i,
+                        timestamp: recordTime.toISOString(),
+                        date: recordTime.toISOString().split('T')[0],
+                        time: recordTime.toTimeString().slice(0, 8),
+                        intensity: intensity
+                    };
+                    
+                    data.records.push(record);
+                }
+            }
+            
+            // 添加本月其他日期的少量示例数据
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = today.getMonth();
+            
+            for (let day = 8; day <= 28; day += 3) {
+                if (day > new Date(year, month + 1, 0).getDate()) break;
+                
+                const date = new Date(year, month, day);
+                
+                // 每天添加2-5条记录
+                const count = Math.floor(Math.random() * 4) + 2;
+                
+                for (let i = 0; i < count; i++) {
+                    const recordTime = new Date(date);
+                    recordTime.setHours(Math.floor(Math.random() * 24));
+                    recordTime.setMinutes(Math.floor(Math.random() * 60));
+                    recordTime.setSeconds(Math.floor(Math.random() * 60));
+                    
+                    const intensities = ['light', 'medium', 'strong'];
+                    const intensity = intensities[Math.floor(Math.random() * intensities.length)];
+                    
+                    const record = {
+                        id: Date.now() + day * 1000 + i,
+                        timestamp: recordTime.toISOString(),
+                        date: recordTime.toISOString().split('T')[0],
+                        time: recordTime.toTimeString().slice(0, 8),
+                        intensity: intensity
+                    };
+                    
+                    data.records.push(record);
+                }
+            }
+            
+            saveData(data);
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            addSampleData();
+            initPage();
+        });
+        
+
+    </script>
+</body>
+</html>

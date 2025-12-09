@@ -1,0 +1,21 @@
+{
+  "name": "胎动记录助手",
+  "short_name": "胎动记录",
+  "description": "帮助孕妇记录和追踪胎动的实用工具",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF5F7",
+  "theme_color": "#FF9EAA",
+  "icons": [
+    {
+      "src": "https://p3-doubao-search-sign.byteimg.com/tos-cn-i-be4g95zd3a/1068541658154270760~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1780845691&x-signature=tte1r09B1Og%2BeFCGe82IPYOHsR0%3D",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "https://p3-doubao-search-sign.byteimg.com/tos-cn-i-be4g95zd3a/1068541658154270760~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1780845691&x-signature=tte1r09B1Og%2BeFCGe82IPYOHsR0%3D",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
